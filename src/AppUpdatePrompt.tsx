@@ -1,9 +1,26 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw, X } from 'lucide-react';
 
-export default function AppUpdatePrompt() {
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.matchMedia('(display-mode: standalone)').matches) return true;
+  if ('standalone' in navigator && (navigator as { standalone?: boolean }).standalone === true) return true;
+  return false;
+}
+
+async function unregisterAppServiceWorkers() {
+  if (!('serviceWorker' in navigator)) return;
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(
+    registrations
+      .filter((registration) => registration.scope === `${window.location.origin}/`)
+      .map((registration) => registration.unregister())
+  );
+}
+
+function PwaUpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -16,8 +33,9 @@ export default function AppUpdatePrompt() {
     },
   });
 
-  const update = useCallback(() => {
-    updateServiceWorker(true);
+  const update = useCallback(async () => {
+    await updateServiceWorker(true);
+    window.setTimeout(() => window.location.reload(), 1200);
   }, [updateServiceWorker]);
 
   const dismiss = useCallback(() => {
@@ -69,4 +87,25 @@ export default function AppUpdatePrompt() {
       )}
     </AnimatePresence>
   );
+}
+
+export default function AppUpdatePrompt() {
+  const [standalone, setStandalone] = useState(() => isStandalonePwa());
+
+  useEffect(() => {
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    const updateStandalone = () => setStandalone(isStandalonePwa());
+    standaloneQuery.addEventListener('change', updateStandalone);
+
+    if (!isStandalonePwa()) {
+      unregisterAppServiceWorkers().catch((err) => {
+        console.warn('Failed to unregister app service worker:', err);
+      });
+    }
+
+    return () => standaloneQuery.removeEventListener('change', updateStandalone);
+  }, []);
+
+  if (!standalone) return null;
+  return <PwaUpdatePrompt />;
 }

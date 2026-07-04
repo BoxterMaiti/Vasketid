@@ -3,6 +3,7 @@
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { createHandlerBoundToURL } from 'workbox-precaching';
+import { clientsClaim } from 'workbox-core';
 
 declare const self: ServiceWorkerGlobalScope;
 declare const importScripts: (...urls: string[]) => void;
@@ -16,9 +17,16 @@ declare const firebase: FirebaseCompat;
 
 const manifest = self.__WB_MANIFEST;
 
+clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(manifest);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')));
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js');
