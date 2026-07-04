@@ -17,6 +17,10 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
       },
+      devOptions: {
+        enabled: true,
+        type: 'classic',
+      },
     }),
   ],
   optimizeDeps: {

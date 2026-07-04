@@ -366,6 +366,8 @@ export default function App() {
       setToast(`Du får besked, når ${machine.name} er færdig`);
     } else if (permissionState === 'denied') {
       setToast('Notifikationer er blokeret — tjek dine browserindstillinger');
+    } else {
+      setToast('Kunne ikke oprette notifikation — prøv at genindlæse appen');
     }
   }, [isSubscribed, unsubscribe, subscribe, permissionState]);
 
@@ -381,6 +383,8 @@ export default function App() {
     setNotifyingId(null);
     if (success) {
       setToast(`Du får besked, når ${machine.name} er færdig`);
+    } else {
+      setToast('Kunne ikke oprette notifikation — prøv at genindlæse appen');
     }
   }, [subscribe]);
 

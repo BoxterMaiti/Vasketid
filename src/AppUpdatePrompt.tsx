@@ -10,16 +10,6 @@ function isStandalonePwa(): boolean {
   return false;
 }
 
-async function unregisterAppServiceWorkers() {
-  if (!('serviceWorker' in navigator)) return;
-  const registrations = await navigator.serviceWorker.getRegistrations();
-  await Promise.all(
-    registrations
-      .filter((registration) => registration.scope === `${window.location.origin}/`)
-      .map((registration) => registration.unregister())
-  );
-}
-
 function PwaUpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -96,12 +86,6 @@ export default function AppUpdatePrompt() {
     const standaloneQuery = window.matchMedia('(display-mode: standalone)');
     const updateStandalone = () => setStandalone(isStandalonePwa());
     standaloneQuery.addEventListener('change', updateStandalone);
-
-    if (!isStandalonePwa()) {
-      unregisterAppServiceWorkers().catch((err) => {
-        console.warn('Failed to unregister app service worker:', err);
-      });
-    }
 
     return () => standaloneQuery.removeEventListener('change', updateStandalone);
   }, []);

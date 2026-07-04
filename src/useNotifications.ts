@@ -17,8 +17,23 @@ function getDeviceId(): string {
 
 async function getAppServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | undefined> {
   if (!('serviceWorker' in navigator)) return undefined;
-  const registration = await navigator.serviceWorker.ready;
-  return registration;
+
+  const existing = await navigator.serviceWorker.getRegistration('/');
+  if (existing) return existing;
+
+  try {
+    const swUrl = import.meta.env.DEV ? '/dev-sw.js?dev-sw' : '/sw.js';
+    const registration = await navigator.serviceWorker.register(swUrl, { scope: '/' });
+    return await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<ServiceWorkerRegistration>((resolve) => {
+        window.setTimeout(() => resolve(registration), 3000);
+      }),
+    ]);
+  } catch (err) {
+    console.error('Failed to register notification service worker:', err);
+    return undefined;
+  }
 }
 
 export type SubscriptionState = 'idle' | 'requesting' | 'subscribed' | 'denied' | 'unsupported';
@@ -83,6 +98,10 @@ export function useNotifications() {
 
     try {
       const serviceWorkerRegistration = await getAppServiceWorkerRegistration();
+      if (!serviceWorkerRegistration) {
+        setPermissionState('unsupported');
+        return false;
+      }
       const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
       const subId = `${deviceId}_${machineId}`;
       await setDoc(doc(db, 'notification_subscriptions', subId), {
@@ -96,7 +115,7 @@ export function useNotifications() {
       return true;
     } catch (err) {
       console.error('Failed to subscribe:', err);
-      setPermissionState('idle');
+      setPermissionState('unsupported');
       return false;
     }
   }, [deviceId]);
