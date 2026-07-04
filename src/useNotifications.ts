@@ -3,7 +3,7 @@ import { getToken, onMessage } from 'firebase/messaging';
 import { doc, setDoc, deleteDoc, onSnapshot, collection, query, where } from 'firebase/firestore';
 import { db, messagingPromise } from './firebase';
 
-const VAPID_KEY = 'BJ3PFmB--3WpeoBThw4LRAwlRshLWj2vsea37oaq33s9L7jzq_YzPh4QidfclexpBlhE0ZKeFfnSjrJWPpBNyO0';
+const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
 const DEVICE_KEY = 'vaskeri_device_id';
 
 function getDeviceId(): string {
@@ -13,6 +13,12 @@ function getDeviceId(): string {
     localStorage.setItem(DEVICE_KEY, id);
   }
   return id;
+}
+
+async function getAppServiceWorkerRegistration(): Promise<ServiceWorkerRegistration | undefined> {
+  if (!('serviceWorker' in navigator)) return undefined;
+  const registration = await navigator.serviceWorker.ready;
+  return registration;
 }
 
 export type SubscriptionState = 'idle' | 'requesting' | 'subscribed' | 'denied' | 'unsupported';
@@ -76,7 +82,8 @@ export function useNotifications() {
     }
 
     try {
-      const token = await getToken(messaging, { vapidKey: VAPID_KEY });
+      const serviceWorkerRegistration = await getAppServiceWorkerRegistration();
+      const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
       const subId = `${deviceId}_${machineId}`;
       await setDoc(doc(db, 'notification_subscriptions', subId), {
         deviceId,

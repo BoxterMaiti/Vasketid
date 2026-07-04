@@ -7,13 +7,15 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      rollupFormat: 'iife',
       registerType: 'prompt',
       injectRegister: false,
       manifest: false,
-      workbox: {
-        cleanupOutdatedCaches: true,
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
-        navigateFallback: '/index.html',
       },
     }),
   ],
