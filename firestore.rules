@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Laundry status is public read, only server-side writes (Cloud Functions use admin SDK)
+    match /laundry/{document} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // Usage stats are public read, only server-side writes
+    match /usage_stats/{document} {
+      allow read: if true;
+      allow write: if false;
+    }
+    // Notification subscriptions: clients write their own sub (keyed deviceId_machineId),
+    // reads are server-only. Clients can delete their own subs.
+    match /notification_subscriptions/{subId} {
+      allow create: if true;
+      allow delete: if true;
+      allow read: if false;
+      allow update: if false;
+    }
+  }
+}

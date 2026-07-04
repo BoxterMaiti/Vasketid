@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  background-color: #1e3a5f; /* header navy — Safari top overscroll shows this */
+}
+
+@media (prefers-color-scheme: dark) {
+  html, body {
+    background-color: #0f172a; /* slate-900 — matches dark header */
+  }
+}
