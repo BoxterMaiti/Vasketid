@@ -292,7 +292,7 @@ async function sendNotificationsForFreedMachines(previousMachines, currentMachin
 
 exports.scrapeStatus = onSchedule(
   {
-    schedule: 'every 1 minutes',
+    schedule: 'every 3 minutes',
     timeZone: 'Europe/Copenhagen',
     region: 'europe-west1',
   },
